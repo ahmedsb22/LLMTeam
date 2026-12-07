@@ -29,16 +29,16 @@ jobs:
         run: |
           uv venv --python 3.12
           uv pip install -e ".[dev]"
+      # Call the venv interpreter directly: `uv run` re-syncs the project environment from
+      # pyproject and would drop the dev extras this job installed.
       - name: Ruff
-        run: uv run ruff check src tests
-      - name: Ruff format check
-        run: uv run ruff format --check src tests || true
+        run: .venv/bin/python -m ruff check src tests examples scripts
       - name: Mypy
-        run: uv run mypy
+        run: .venv/bin/python -m mypy
       - name: Documentation links and diagrams
         run: |
-          uv run python scripts/check_docs.py
-          uv run python scripts/check_mermaid.py
+          .venv/bin/python scripts/check_docs.py
+          .venv/bin/python scripts/check_mermaid.py
 
   test:
     name: Tests (Python ${{ matrix.python }})
@@ -57,7 +57,7 @@ jobs:
           uv venv --python ${{ matrix.python }}
           uv pip install -e ".[dev]"
       - name: Test
-        run: uv run pytest --cov=src/llmteam --cov-report=term-missing --cov-fail-under=60
+        run: .venv/bin/python -m pytest --cov=src/llmteam --cov-report=term-missing --cov-fail-under=60
 
   package:
     name: Build distribution
@@ -71,7 +71,8 @@ jobs:
         run: |
           uv venv --python 3.12
           uv pip install dist/*.whl
-          uv run llmteam --help
+          .venv/bin/llmteam --help
+          .venv/bin/llmteam --version
       - uses: actions/upload-artifact@v4
         with:
           name: dist
